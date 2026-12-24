@@ -1,0 +1,1 @@
+"""CampusSeal backend application package."""

@@ -1,0 +1,1 @@
+"""CampusSeal automated test suite."""

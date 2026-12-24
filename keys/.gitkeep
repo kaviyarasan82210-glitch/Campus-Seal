@@ -1,0 +1,2 @@
+# Keep this directory tracked in Git while keeping private/public key files ignored.
+# Private signing keys MUST NEVER be stored in frontend/ or committed to Git.
