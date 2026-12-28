@@ -55,10 +55,10 @@ export function UploadDocumentPage() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-navy-900">
-          Verify a University Document
+          Verify Document
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Upload an academic notice, circular, exam timetable, syllabus, or scanned image. Analysis runs locally without any external AI API keys.
+        <p className="mt-1 text-sm leading-relaxed text-slate-600">
+          Upload your academic PDF document to analyse its integrity, extract document information and check available official university evidence.
         </p>
       </div>
 
@@ -133,7 +133,7 @@ export function UploadDocumentPage() {
         <button
           type="submit"
           disabled={!file || submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-3 text-sm font-bold text-white hover:bg-navy-800 disabled:opacity-60"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-navy-900 px-4 py-3 text-sm font-bold text-white hover:bg-navy-800 disabled:opacity-60"
         >
           <FileCheck2 className="h-4 w-4" />
           {submitting ? 'Uploading & Starting Verification...' : 'Start Verification'}

@@ -1,6 +1,7 @@
 """Document authenticity upload, background verification jobs, history, and PDF reports."""
 
 from datetime import datetime, timezone
+import logging
 from pathlib import Path
 from threading import Lock
 from uuid import uuid4
@@ -31,6 +32,7 @@ from app.models.verification import (
     AdminReview,
     Document,
     University,
+    VerificationEvidence,
     VerificationJob,
     VerificationReport,
     VerificationResult,
@@ -45,6 +47,7 @@ from app.services.extractors import (
 from app.services.malware_scan import scan_uploaded_bytes
 from app.services.report_generator import generate_verification_report_pdf
 
+logger = logging.getLogger("campusseal.documents")
 router = APIRouter(prefix="/documents", tags=["document verification"])
 
 # Sequential lock keeps RAM & CPU predictable on Intel Core i3-N305 / 8 GB RAM.
@@ -85,6 +88,10 @@ def _serialize_result(result: VerificationResult, *, include_details: bool = Tru
         "identified_university": result.identified_university,
         "document_type": result.document_type,
         "status": result.status,
+        "verification_status": result.status,
+        "processing_status": "failed"
+        if (result.metadata_analysis or {}).get("error_code")
+        else "completed",
         "confidence_score": result.confidence_score,
         "is_admin_overridden": result.is_admin_overridden,
         "verified_at": result.verified_at.isoformat(),
@@ -176,6 +183,65 @@ def _serialize_result(result: VerificationResult, *, include_details: bool = Tru
     return data
 
 
+def _record_failure_result(
+    db: Session,
+    *,
+    doc: Document,
+    job: VerificationJob,
+    university: University,
+    stage: str,
+    error_code: str,
+    reason: str,
+    retryable: bool,
+) -> VerificationResult:
+    """Persist a structured NOT VERIFIED result when a technical verification error occurs."""
+    failed_at = datetime.now(timezone.utc)
+    vcode = f"CS-VER-{failed_at.year}-{uuid4().hex[:6].upper()}"
+    result_row = VerificationResult(
+        verification_code=vcode,
+        document_id=doc.id,
+        job_id=job.id,
+        requested_by_id=job.requested_by_id,
+        claimed_university=university.name,
+        identified_university=None,
+        document_type="Unprocessed Document",
+        status="NOT VERIFIED",
+        confidence_score=0.0,
+        matched_items=[],
+        mismatched_items=[],
+        suspicious_findings=[],
+        official_source_refs=[],
+        metadata_analysis={
+            "failure_reason": reason,
+            "failed_stage": stage,
+            "error_code": error_code,
+            "retryable": retryable,
+            "failed_at": failed_at.isoformat(),
+        },
+        qr_analysis={"count": 0, "payloads": [], "official_matches": [], "suspicious_urls": []},
+        signature_summary={"has_embedded_signature": False, "has_campusseal_signature": False},
+        explanation=(
+            f"Verification could not be completed successfully at stage '{stage}' "
+            f"(code: {error_code}). {reason}"
+            + (" You may retry this verification." if retryable else " Please upload a valid, uncorrupted file.")
+        ),
+    )
+    db.add(result_row)
+    db.flush()
+    db.add(
+        VerificationEvidence(
+            result_id=result_row.id,
+            check_category="metadata",
+            check_name=f"Failure: {stage}",
+            outcome="fail",
+            weight=1.0,
+            score_delta=0.0,
+            details=f"[{error_code}] {reason} (retryable={retryable})",
+        )
+    )
+    return result_row
+
+
 def _process_job_in_background(
     job_id: int,
     settings: Settings,
@@ -197,6 +263,7 @@ def _process_job_in_background(
             if not university:
                 university = db.scalar(select(University).where(University.short_code == "AU"))
 
+            stage = "file_read"
             try:
                 job.status = "processing"
                 job.started_at = datetime.now(timezone.utc)
@@ -210,6 +277,7 @@ def _process_job_in_background(
                     raise UnsupportedDocumentError("Stored document file could not be located.")
                 file_bytes = file_path.read_bytes()
 
+                stage = "extraction"
                 job.progress_percent = 40
                 job.current_step = "Extracting text, metadata & running OCR if needed"
                 db.commit()
@@ -219,6 +287,7 @@ def _process_job_in_background(
                     extraction.metadata["has_active_content"] = True
                     extraction.metadata["active_content_notes"] = doc.malware_scan_notes
 
+                stage = "verification_engine"
                 job.progress_percent = 72
                 job.current_step = "Comparing evidence against official Anna University sources & signatures"
                 db.commit()
@@ -240,16 +309,76 @@ def _process_job_in_background(
                 job.verification_code = result.verification_code
                 job.completed_at = datetime.now(timezone.utc)
                 db.commit()
-            except UnsupportedDocumentError as exc:
+            except (UnsupportedDocumentError, RuntimeError) as exc:
+                # Distinguish OCR/parsing/runtime errors explicitly while recording NOT VERIFIED.
+                is_ocr = "ocr" in str(exc).lower()
+                is_parse = isinstance(exc, UnsupportedDocumentError)
+                error_code = (
+                    "OCR_PROCESSING_ERROR"
+                    if is_ocr
+                    else "PDF_PARSE_ERROR"
+                    if is_parse
+                    else "BACKEND_PROCESSING_ERROR"
+                )
+                reason = (
+                    str(exc)
+                    if is_parse
+                    else "An internal processing error occurred during verification."
+                )
+                logger.warning("Job %s failed at %s [%s]: %s", job.job_code, stage, error_code, exc)
+                failure_row = _record_failure_result(
+                    db,
+                    doc=doc,
+                    job=job,
+                    university=university,
+                    stage=stage,
+                    error_code=error_code,
+                    reason=reason,
+                    retryable=not is_parse,
+                )
                 job.status = "failed"
-                job.current_step = "Extraction failed"
-                job.error_message = str(exc)
+                job.current_step = "Extraction failed" if is_parse else "Verification failed"
+                job.error_message = reason
+                job.verification_code = failure_row.verification_code
                 job.completed_at = datetime.now(timezone.utc)
                 db.commit()
-            except Exception as exc:
+            except TimeoutError:
+                reason = "The verification operation timed out before completing."
+                logger.exception("Job %s timed out at %s", job.job_code, stage)
+                failure_row = _record_failure_result(
+                    db,
+                    doc=doc,
+                    job=job,
+                    university=university,
+                    stage=stage,
+                    error_code="VERIFY_TIMEOUT",
+                    reason=reason,
+                    retryable=True,
+                )
+                job.status = "failed"
+                job.current_step = "Verification timed out"
+                job.error_message = reason
+                job.verification_code = failure_row.verification_code
+                job.completed_at = datetime.now(timezone.utc)
+                db.commit()
+            except Exception:
+                # Never leak internal stack traces to normal users; log securely on server.
+                reason = "An internal processing error occurred during verification."
+                logger.exception("Job %s failed unexpectedly at %s", job.job_code, stage)
+                failure_row = _record_failure_result(
+                    db,
+                    doc=doc,
+                    job=job,
+                    university=university,
+                    stage=stage,
+                    error_code="VERIFY_INTERNAL_ERROR",
+                    reason=reason,
+                    retryable=True,
+                )
                 job.status = "failed"
                 job.current_step = "Verification error"
-                job.error_message = f"Unexpected error during verification: {exc}"
+                job.error_message = reason
+                job.verification_code = failure_row.verification_code
                 job.completed_at = datetime.now(timezone.utc)
                 db.commit()
 

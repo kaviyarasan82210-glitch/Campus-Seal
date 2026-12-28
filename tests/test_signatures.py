@@ -118,4 +118,4 @@ def test_untrusted_signing_key_is_rejected_during_verification(env_ctx) -> None:
             break
         time.sleep(0.15)
     res = client.get(f"/api/documents/results/{j['verification_code']}").json()
-    assert res["status"] != "VERIFIED OFFICIAL"
+    assert res["status"] != "VERIFIED"

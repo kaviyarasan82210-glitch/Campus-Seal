@@ -110,6 +110,30 @@ def seed_anna_university(db: Session) -> University:
             "Official portal for Ph.D. and M.S. (By Research) regulations, admissions, and notifications.",
             ["centre for research", "cfr", "ph.d", "m.s.", "research", "fellowship", "coursework"],
         ),
+        (
+            "https://aucoe.annauniv.edu/",
+            "aucoe.annauniv.edu",
+            "Anna University Office of the Controller of Examinations (AUCOE)",
+            "examinations",
+            "Official Anna University examination portal for mark sheets, grade sheets, and transcripts.",
+            ["anna university", "aucoe", "controller of examinations", "mark sheet", "grade sheet", "transcript", "result"],
+        ),
+        (
+            "https://gverify.annauniv.edu/",
+            "gverify.annauniv.edu",
+            "Anna University Genuineness Verification Portal (G-Verify)",
+            "genuineness_verification",
+            "Official Anna University portal for academic certificate and degree verification.",
+            ["anna university", "genuineness", "verification", "degree certificate", "provisional certificate", "consolidated mark sheet"],
+        ),
+        (
+            "https://onlineservices.annauniv.edu/",
+            "onlineservices.annauniv.edu",
+            "Anna University Online Services Portal",
+            "online_services",
+            "Official Anna University student and institutional online services portal.",
+            ["anna university", "online services", "transcript", "provisional", "certificate", "verification"],
+        ),
     ]
 
     for url, domain, title, category, summary, keywords in verified_sources:

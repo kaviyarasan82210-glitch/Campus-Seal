@@ -140,7 +140,7 @@ export function Layout() {
           </div>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
           <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
             <button
               type="button"
@@ -255,12 +255,12 @@ export function Layout() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-600 sm:flex-row sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-center text-xs text-slate-600 sm:flex-row sm:px-6 sm:text-left">
           <div className="flex items-center gap-2 font-semibold text-navy-900">
-            <FileSearch className="h-4 w-4 text-navy-700" />
-            Campus Seal — Verify Before You Trust.
+            <FileSearch className="h-4 w-4 shrink-0 text-navy-700" />
+            Campus Seal — Verify Before You Trust
           </div>
-          <p>Automated evidence-based assessment · Initially supporting Anna University, Tamil Nadu</p>
+          <p>Academic PDF Document Verification Platform · Anna University, Tamil Nadu</p>
         </div>
       </footer>
     </div>

@@ -39,9 +39,10 @@ export interface UniversityReference {
 }
 
 export type AuthenticityStatus =
-  | 'VERIFIED OFFICIAL'
-  | 'NOT VERIFIED'
+  | 'VERIFIED'
   | 'UNVERIFIED'
+  | 'NOT VERIFIED'
+  | 'VERIFIED OFFICIAL'
   | 'Verified'
   | 'Partially Verified'
   | 'Suspicious'

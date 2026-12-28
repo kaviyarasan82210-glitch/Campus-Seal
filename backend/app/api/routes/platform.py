@@ -280,9 +280,9 @@ def resolve_review(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Review not found.")
 
     allowed_verdicts = {
-        "VERIFIED OFFICIAL",
-        "NOT VERIFIED",
+        "VERIFIED",
         "UNVERIFIED",
+        "NOT VERIFIED",
     }
     if payload.override_verdict and payload.override_verdict not in allowed_verdicts:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid verdict value.")
@@ -321,17 +321,17 @@ def get_analytics(
     ) or 0
 
     verdicts = {
-        "VERIFIED OFFICIAL": 0,
-        "NOT VERIFIED": 0,
+        "VERIFIED": 0,
         "UNVERIFIED": 0,
+        "NOT VERIFIED": 0,
     }
     for label, qty in db.execute(
         select(VerificationResult.status, func.count(VerificationResult.id)).group_by(
             VerificationResult.status
         )
     ).all():
-        if label in ("VERIFIED OFFICIAL", "Verified"):
-            verdicts["VERIFIED OFFICIAL"] += qty
+        if label in ("VERIFIED", "VERIFIED OFFICIAL", "Verified"):
+            verdicts["VERIFIED"] += qty
         elif label in ("NOT VERIFIED", "Verification Failed", "Suspicious"):
             verdicts["NOT VERIFIED"] += qty
         else:

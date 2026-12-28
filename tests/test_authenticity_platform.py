@@ -64,7 +64,7 @@ def test_zero_api_key_system_status_and_register(env_ctx) -> None:
     sys_status = client.get("/api/system/status")
     assert sys_status.status_code == 200
     assert sys_status.json()["api_keys_required"] is False
-    assert sys_status.json()["official_sources_count"] == 5
+    assert sys_status.json()["official_sources_count"] == 8
 
     reg = client.post(
         "/api/auth/register",
@@ -236,13 +236,13 @@ def test_user_dispute_and_admin_manual_review_override(env_ctx) -> None:
         json={
             "status": "resolved",
             "admin_notes": "Manually verified by admin.",
-            "override_verdict": "VERIFIED OFFICIAL",
+            "override_verdict": "VERIFIED",
         },
     )
     assert resolved.status_code == 200
 
     updated = client.get(f"/api/documents/results/{vcode}").json()
-    assert updated["status"] == "VERIFIED OFFICIAL"
+    assert updated["status"] == "VERIFIED"
     assert updated["is_admin_overridden"] is True
 
     # Analytics endpoint reflects the verification

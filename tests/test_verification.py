@@ -65,8 +65,35 @@ def test_authentic_and_tampered_pdf_via_main_engine(env_ctx) -> None:
     assert up_ok.status_code == 202
     j_ok = _wait_for_job(client, up_ok.json()["job_code"])
     res_ok = client.get(f"/api/documents/results/{j_ok['verification_code']}").json()
-    assert res_ok["status"] == "VERIFIED OFFICIAL"
+    assert res_ok["status"] == "VERIFIED"
     assert res_ok["confidence_score"] == 100.0
+
+    # Official unsigned Anna University curriculum PDF -> VERIFIED via official-source matching
+    au_curr_pdf = make_test_pdf(
+        "Anna University, Chennai\nCentre for Academic Courses\n"
+        "B.E. Computer Science and Engineering Curriculum and Syllabus\n"
+        "Regulations 2021 (R2021) CS3351 Digital Principles CS3491 AI and ML\n"
+        "https://cac.annauniv.edu/"
+    )
+    up_curr = client.post(
+        "/api/documents/verify",
+        data={"university_id": str(uni_id)},
+        files={"file": ("B.E.CSE_curriculum.pdf", au_curr_pdf, "application/pdf")},
+    )
+    j_curr = _wait_for_job(client, up_curr.json()["job_code"])
+    res_curr = client.get(f"/api/documents/results/{j_curr['verification_code']}").json()
+    assert res_curr["status"] == "VERIFIED"
+
+    # Unrelated document -> UNVERIFIED (not falsely flagged as fake or verified)
+    unrel_pdf = make_test_pdf("Weekly grocery shopping list: milk, bread, eggs, coffee.")
+    up_unrel = client.post(
+        "/api/documents/verify",
+        data={"university_id": str(uni_id)},
+        files={"file": ("notes.pdf", unrel_pdf, "application/pdf")},
+    )
+    j_unrel = _wait_for_job(client, up_unrel.json()["job_code"])
+    res_unrel = client.get(f"/api/documents/results/{j_unrel['verification_code']}").json()
+    assert res_unrel["status"] == "UNVERIFIED"
 
     # Tampered PDF referencing same circular code -> NOT VERIFIED
     tampered_pdf = make_test_pdf(f"Anna University {circular['circular_code']} TAMPERED DATE 29 Jan")

@@ -405,7 +405,7 @@ DATE_RE = re.compile(
     re.IGNORECASE,
 )
 REF_RE = re.compile(
-    r"\b(?:ref(?:\.|erence)?|circular\s*(?:no|id)|proc(?:\.|eedings)?|lr\.?\s*no)[:.\s-]*([A-Z0-9][A-Z0-9/_-]{4,30})\b",
+    r"\b(?:ref(?:\.|erence)?\s*(?:no\.?|id)?|circular\s*(?:no|id)|proc(?:\.|eedings)?\s*(?:no\.?)?|lr\.?\s*no\.?)\s*[:.#-]\s*([A-Z0-9][A-Z0-9/_-]{4,30})\b",
     re.IGNORECASE,
 )
 DEGREE_RE = re.compile(r"\b(B\.?\s?E\.?|B\.?\s?Tech\.?|M\.?\s?E\.?|M\.?\s?Tech\.?|M\.?\s?B\.?\s?A\.?|M\.?\s?C\.?\s?A\.?|Ph\.?\s?D\.?)\b", re.IGNORECASE)

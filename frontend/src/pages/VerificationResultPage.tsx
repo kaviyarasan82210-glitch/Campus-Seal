@@ -65,7 +65,7 @@ export function VerificationResultPage() {
   }
 
   const theme =
-    data.status === 'VERIFIED OFFICIAL' || data.status === 'Verified'
+    data.status === 'VERIFIED' || data.status === 'VERIFIED OFFICIAL' || data.status === 'Verified'
       ? { bg: 'bg-emerald-700', soft: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: CheckCircle2 }
       : data.status === 'NOT VERIFIED' || data.status === 'Verification Failed' || data.status === 'Suspicious'
         ? { bg: 'bg-red-700', soft: 'bg-red-50 border-red-200 text-red-900', Icon: ShieldX }
@@ -73,6 +73,16 @@ export function VerificationResultPage() {
 
   const StatusIcon = theme.Icon
   const ext = data.extracted_information
+
+  const statusSummary =
+    data.status === 'VERIFIED' || data.status === 'VERIFIED OFFICIAL' || data.status === 'Verified'
+      ? 'Document authenticity successfully confirmed using trustworthy evidence.'
+      : data.status === 'NOT VERIFIED' || data.status === 'Verification Failed' || data.status === 'Suspicious'
+        ? 'Verification could not be completed successfully. See the failure reason and try again if applicable.'
+        : 'Document authenticity could not be confirmed because sufficient official evidence was unavailable.'
+
+  const failureMeta = data.metadata_analysis as Record<string, unknown>
+  const hasFailureMeta = Boolean(failureMeta && failureMeta.error_code)
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -86,6 +96,7 @@ export function VerificationResultPage() {
                 Verification ID: {data.verification_code}
               </p>
               <h1 className="text-2xl font-extrabold tracking-tight">{data.status}</h1>
+              <p className="mt-1 text-xs opacity-95">{statusSummary}</p>
               {data.is_admin_overridden && (
                 <span className="mt-1 inline-block rounded bg-white/20 px-2 py-0.5 text-[11px] font-semibold">
                   Reviewed &amp; Confirmed by Administrator
@@ -95,10 +106,10 @@ export function VerificationResultPage() {
           </div>
 
           <div className="text-left sm:text-right">
-            {data.status === 'VERIFIED OFFICIAL' ? (
+            {data.status === 'VERIFIED' || data.status === 'VERIFIED OFFICIAL' ? (
               <>
-                <p className="text-xs uppercase opacity-90">Authoritative Result</p>
-                <p className="text-2xl font-extrabold">100% – Verified</p>
+                <p className="text-xs uppercase opacity-90">Verification Result</p>
+                <p className="text-2xl font-extrabold">{data.confidence_score.toFixed(1)}% – Verified</p>
               </>
             ) : (
               <>
@@ -120,6 +131,15 @@ export function VerificationResultPage() {
           <div className={`rounded-lg border p-4 text-sm leading-relaxed ${theme.soft}`}>
             {data.explanation}
           </div>
+
+          {hasFailureMeta && (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-900">
+              <strong>Failure Details:</strong>{' '}
+              Stage: <code>{String(failureMeta.failed_stage ?? 'unknown')}</code> ·{' '}
+              Code: <code>{String(failureMeta.error_code)}</code> ·{' '}
+              Retryable: <strong>{failureMeta.retryable ? 'Yes' : 'No'}</strong>
+            </div>
+          )}
 
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>

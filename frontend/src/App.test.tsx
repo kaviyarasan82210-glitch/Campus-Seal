@@ -38,7 +38,7 @@ describe('Campus Seal portal', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: /verify the authenticity of university documents/i,
+        name: /verify academic documents with confidence/i,
       }),
     ).toBeInTheDocument()
 

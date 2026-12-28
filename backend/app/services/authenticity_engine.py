@@ -47,9 +47,9 @@ SUSPICIOUS_EDITORS = ("photoshop", "gimp", "canva", "ilovepdf", "sejda", "smallp
 CIRCULAR_CODE_RE = re.compile(r"\bCS-\d{4}-\d{4,6}\b", re.IGNORECASE)
 
 VALID_STATUSES = (
-    "VERIFIED OFFICIAL",
-    "NOT VERIFIED",
+    "VERIFIED",
     "UNVERIFIED",
+    "NOT VERIFIED",
 )
 
 
@@ -437,27 +437,49 @@ def run_authenticity_verification(
     # Clamp confidence to [0, 100]
     confidence = round(max(0.0, min(100.0, score)), 1)
 
-    # ---------- Strict 3-Category Authenticity Verdict ----------
-    # NEVER artificially inflate a heuristic score into 100%.
-    # VERIFIED OFFICIAL (100%) is ONLY awarded when authoritative proof exists:
-    #   - Valid RSA-3072 RSA-PSS signature from a trusted active publisher on exact bytes,
-    #     with zero contradictions and not revoked.
-    has_authoritative_match = has_crypto_pass and not strong_contradiction and not crypto_failed
+    # ---------- Strict 3-Status Authenticity Verdict ----------
+    # Acceptable VERIFIED paths (when zero contradictions & no signature failure):
+    #   1. Valid RSA-3072 RSA-PSS signature from a trusted active publisher (`has_crypto_pass`).
+    #   2. Authoritative official-source validation: verified university identity + recognized
+    #      regulation + department + official source portal context + multiple verified official
+    #      subject codes from the university reference registry + zero suspicious findings.
+    # Never treat a filename, logo, or raw SHA-256 hash alone as proof of official origin.
+    authoritative_source_match = (
+        claims_target_uni
+        and matched_sources >= 1
+        and verified_subject_hits >= 2
+        and bool(extracted_reg)
+        and (extracted_reg.lstrip("R") in known_regs)
+        and not suspicious
+        and not strong_contradiction
+        and not crypto_failed
+        and confidence >= 80.0
+    )
 
-    if has_authoritative_match:
-        verdict = "VERIFIED OFFICIAL"
+    if has_crypto_pass and not strong_contradiction and not crypto_failed:
+        verdict = "VERIFIED"
         confidence = 100.0
+        verification_method = "Cryptographic RSA-3072 RSA-PSS Signature Validation"
         explanation = (
-            f"VERIFIED OFFICIAL: Exact document bytes passed cryptographic RSA-3072 RSA-PSS "
-            f"verification under a trusted active {university.name} / CampusSeal publisher key "
+            f"VERIFIED: Exact document bytes passed cryptographic RSA-3072 RSA-PSS verification "
+            f"under a trusted active {university.name} / CampusSeal publisher key ({verification_method}) "
             "with no contradictions or revocation."
+        )
+    elif authoritative_source_match:
+        verdict = "VERIFIED"
+        verification_method = "Authoritative Official-Source Content & Reference Matching"
+        explanation = (
+            f"VERIFIED: Independently validated through official {university.name} sources "
+            f"({matched_sources} official portal match(es), {verified_subject_hits} verified curriculum subject code(s), "
+            f"recognized {extracted_reg} regulation, department match, zero contradictions, and zero suspicious findings). "
+            "Note: This document does not contain an embedded cryptographic signature; authenticity is established via authoritative official-source matching."
         )
     elif crypto_failed:
         verdict = "NOT VERIFIED"
         confidence = 0.0
         explanation = (
             "NOT VERIFIED: Cryptographic RSA-PSS signature verification FAILED. The uploaded document "
-            "bytes do NOT match the original signed official circular — this file was modified or forged."
+            "bytes do NOT match the original signed official circular — this file was modified or tampered with."
         )
     elif strong_contradiction:
         verdict = "NOT VERIFIED"
@@ -470,18 +492,21 @@ def run_authenticity_verification(
         confidence = 0.0
         ocr_reason = extraction.ocr_notes or "Insufficient readable text could be extracted."
         explanation = (
-            f"UNVERIFIED: {ocr_reason} Please upload a clearer image/document or confirm directly with the university."
+            f"UNVERIFIED: {ocr_reason} Missing evidence does not prove the document is fake. "
+            "Please upload a clearer document or confirm directly with the university."
         )
     elif not claims_target_uni:
-        verdict = "NOT VERIFIED"
+        verdict = "UNVERIFIED"
         explanation = (
-            f"NOT VERIFIED: No authoritative reference to {university.name} or matching official record was found in this document."
+            f"UNVERIFIED: No authoritative official source or explicit reference to {university.name} "
+            "was established for this document. Missing evidence does not mean the document is fake."
         )
     else:
         verdict = "UNVERIFIED"
         explanation = (
-            f"UNVERIFIED: Document mentions {university.name} details, but no authoritative official hash or valid "
-            "cryptographic signature confirms the exact file. Text similarity, logos, and metadata alone cannot certify authenticity."
+            f"UNVERIFIED: Document mentions {university.name} details, but authoritative official-source "
+            "evidence (verified subject codes/reference records or a trusted digital signature) is incomplete. "
+            "UNVERIFIED does not mean the document is fake."
         )
 
     # Persist metadata & extracted info rows

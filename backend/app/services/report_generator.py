@@ -44,7 +44,7 @@ def generate_verification_report_pdf(result: VerificationResult, reports_dir: Pa
     small_style = ParagraphStyle("CSSmall", parent=styles["Normal"], fontSize=8, leading=11, textColor=colors.HexColor("#475569"))
 
     status_color = (
-        GREEN if result.status == "VERIFIED OFFICIAL"
+        GREEN if result.status in ("VERIFIED", "VERIFIED OFFICIAL")
         else RED if result.status == "NOT VERIFIED"
         else AMBER
     )
@@ -86,9 +86,9 @@ def generate_verification_report_pdf(result: VerificationResult, reports_dir: Pa
             [
                 Paragraph(f"<b>STATUS: {escape(result.status)}</b>", ParagraphStyle("V", fontSize=13, textColor=colors.white)),
                 Paragraph(
-                    "<b>100% Authoritative Match</b>"
-                    if result.status == "VERIFIED OFFICIAL"
-                    else f"<b>Assessment Evidence: {escape(result.status)}</b>",
+                    f"<b>Confidence: {result.confidence_score:.1f}%</b>"
+                    if result.status in ("VERIFIED", "VERIFIED OFFICIAL")
+                    else f"<b>Result: {escape(result.status)}</b>",
                     ParagraphStyle("C", fontSize=10, textColor=colors.white, alignment=2),
                 ),
             ]

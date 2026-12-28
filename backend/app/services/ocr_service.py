@@ -8,6 +8,7 @@ seal heuristics when `opencv-python-headless` is installed.
 from io import BytesIO
 from pathlib import Path
 import shutil
+import subprocess
 from typing import Any
 
 from PIL import Image, ImageFilter, ImageOps, ImageStat
@@ -109,11 +110,13 @@ def run_ocr_on_pil(img: Image.Image) -> tuple[str, bool, str]:
     try:
         processed = preprocess_pil_for_ocr(img)
         processed = _deskew_with_tesseract_osd(processed)
-        text = pytesseract.image_to_string(processed, config="--oem 1 --psm 3")
+        text = pytesseract.image_to_string(processed, config="--oem 1 --psm 3", timeout=30)
         cleaned = text.strip()
         if not cleaned:
             return "", True, "OCR ran successfully but could not extract readable text. Please upload a clearer, well-lit image."
         return cleaned, True, f"OCR extracted {len(cleaned)} characters using local Tesseract."
+    except (subprocess.TimeoutExpired, RuntimeError) as exc:
+        return "", True, f"Tesseract OCR timeout/error: {exc}"
     except Exception as exc:
         return "", True, f"Tesseract OCR error: {exc}"
 

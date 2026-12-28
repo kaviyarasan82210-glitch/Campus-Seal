@@ -123,6 +123,10 @@ def env_ctx(tmp_path: Path):
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_settings] = override_get_settings
 
+    from app.core.rate_limit import _buckets
+
+    _buckets.clear()
+
     try:
         with TestClient(app) as client:
             yield {

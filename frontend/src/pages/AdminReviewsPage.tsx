@@ -93,9 +93,9 @@ export function AdminReviewsPage() {
                   className="rounded border border-slate-300 px-2 py-1.5 text-xs"
                 >
                   <option value="">Keep current status</option>
-                  <option value="VERIFIED OFFICIAL">Override → VERIFIED OFFICIAL</option>
-                  <option value="NOT VERIFIED">Override → NOT VERIFIED</option>
+                  <option value="VERIFIED">Override → VERIFIED</option>
                   <option value="UNVERIFIED">Override → UNVERIFIED</option>
+                  <option value="NOT VERIFIED">Override → NOT VERIFIED</option>
                 </select>
                 <div className="flex gap-1.5">
                   <button

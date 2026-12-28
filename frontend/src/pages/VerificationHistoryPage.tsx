@@ -27,7 +27,7 @@ export function VerificationHistoryPage() {
   }, [statusFilter])
 
   const badgeCls = (status: string) =>
-    status === 'VERIFIED OFFICIAL' || status === 'Verified'
+    status === 'VERIFIED' || status === 'VERIFIED OFFICIAL' || status === 'Verified'
       ? 'bg-emerald-100 text-emerald-800'
       : status === 'NOT VERIFIED' || status === 'Verification Failed' || status === 'Suspicious'
         ? 'bg-red-100 text-red-800'
@@ -37,8 +37,8 @@ export function VerificationHistoryPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-navy-900">Verification History</h1>
-        <p className="text-sm text-slate-600">
-          Review previous authenticity assessments and download PDF verification reports.
+        <p className="mt-1 text-sm leading-relaxed text-slate-600">
+          Review your previous document verification attempts, processing details and verification results.
         </p>
       </div>
 
@@ -61,8 +61,8 @@ export function VerificationHistoryPage() {
         >
           <option value="">All Statuses</option>
           <option value="VERIFIED OFFICIAL">VERIFIED OFFICIAL</option>
-          <option value="NOT VERIFIED">NOT VERIFIED</option>
           <option value="UNVERIFIED">UNVERIFIED</option>
+          <option value="NOT VERIFIED">NOT VERIFIED</option>
         </select>
         <button
           type="button"
@@ -99,7 +99,7 @@ export function VerificationHistoryPage() {
               {rows.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-navy-900">{r.filename}</p>
+                    <p className="break-words font-semibold text-navy-900">{r.filename}</p>
                     <p className="font-mono text-xs text-slate-500">
                       {r.verification_code} · {new Date(r.verified_at).toLocaleString()}
                     </p>
